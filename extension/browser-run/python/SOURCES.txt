@@ -1,0 +1,9 @@
+CPython on Pyodide v0.28.3
+
+The five bundled Python runtime files come from the pyodide@0.28.3 npm package.
+https://www.npmjs.com/package/pyodide/v/0.28.3
+https://github.com/pyodide/pyodide/tree/0.28.3
+https://github.com/python/cpython/tree/v3.13.2
+
+PYODIDE-LICENSE.txt contains Pyodide and its bundled dependency notices.
+CPYTHON-LICENSE.txt contains the Python Software Foundation license.

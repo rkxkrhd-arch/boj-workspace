@@ -1,0 +1,19 @@
+Java browser compiler
+
+TeaVM Java in the browser (Apache License 2.0)
+Project: https://github.com/konsoletyper/teavm-javac
+Playground distribution: https://teavm.org/playground.html
+Compiler assets: https://teavm.org/playground/4/
+Compiler / build configuration source:
+https://github.com/konsoletyper/teavm-javac/tree/b89345ad7448692ca06fc5e77dfef96eccdbea88
+TeaVM class library and loader source:
+https://github.com/konsoletyper/teavm/tree/0.17.0
+
+The Java compiler includes OpenJDK javac components under GPL v2 with the
+Classpath Exception. Their source revision is pinned in the compiler project:
+https://github.com/openjdk/jdk25u/tree/6c48f4ed707bf0b15f9b6098de30db8aae6fa40f
+https://github.com/konsoletyper/teavm-javac/blob/b89345ad7448692ca06fc5e77dfef96eccdbea88/gradle.properties
+
+The bundled compiler.wasm-runtime.js changes the upstream final ES module
+export to a global loader assignment so it can run in a classic Blob worker.
+The Java entry and Scanner adapters are part of 백준 풀이 작업대.

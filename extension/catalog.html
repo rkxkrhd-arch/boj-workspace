@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>난이도별 문제 · 백준 풀이 작업대</title>
+  <link rel="stylesheet" href="catalog.css">
+  <script defer src="catalog.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-content">
+      <div class="brand">백준 <span>풀이 작업대</span></div>
+      <nav class="site-nav" aria-label="문제 탐색 메뉴">
+        <span aria-current="page">난이도별 문제</span>
+        <a href="https://acmicpc.net/problemset">전체 문제</a>
+        <a href="https://acmicpc.net/">백준 홈</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <header class="page-heading">
+      <h1>난이도별 문제</h1>
+    </header>
+    <section class="topic-picker" aria-labelledby="topic-heading">
+      <label for="topic" class="field-heading" id="topic-heading">알고리즘</label>
+      <select id="topic" disabled></select>
+      <a id="topic-more" href="https://acmicpc.net/problem/tags" target="_blank" rel="noopener noreferrer">백준에서 이 유형의 문제 더 보기 ↗</a>
+    </section>
+    <section class="difficulty-picker" aria-labelledby="levels-heading">
+      <h2 class="field-heading" id="levels-heading">난이도</h2>
+      <div class="levels" id="levels"></div>
+    </section>
+    <section class="results" aria-labelledby="result-heading">
+      <div class="results-toolbar">
+        <div class="result-header">
+          <h2 id="result-heading" tabindex="-1">문제 목록</h2>
+          <div id="count" class="result-count" role="status">문제 목록을 불러오는 중…</div>
+        </div>
+        <div class="filters">
+          <label>
+            <span>정렬</span>
+            <select id="sort" disabled>
+              <option value="study">학습 순서</option>
+              <option value="id">문제 번호순</option>
+              <option value="title">이름순</option>
+            </select>
+          </label>
+          <label>
+            <span>문제 검색</span>
+            <input id="search" type="search" placeholder="문제 이름 또는 번호" maxlength="120" disabled>
+          </label>
+        </div>
+      </div>
+      <div id="list" hidden>
+        <table>
+          <thead>
+            <tr><th scope="col">문제 번호</th><th scope="col">문제 제목</th></tr>
+          </thead>
+          <tbody id="problems"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty" hidden>
+        <p id="empty-text"></p>
+        <button id="reset" type="button">필터 초기화</button>
+      </div>
+      <nav id="pages" class="pages" aria-label="문제 목록 페이지" hidden>
+        <button id="prev" type="button">〈 이전</button>
+        <span id="page-label"></span>
+        <button id="next" type="button">다음 〉</button>
+      </nav>
+    </section>
+    <footer class="catalog-source">
+      <p>난이도는 알고리즘마다 학습 순서와 수록 난이도를 기준으로 나눴습니다. <a href="https://acmicpc.net/step" target="_blank" rel="noopener noreferrer">백준 단계별로 풀어보기</a> · <a href="https://github.com/tony9402/baekjoon" target="_blank" rel="noopener noreferrer">코딩테스트 대비 문제집</a></p>
+      <a href="https://acmicpc.net/problem/tags" target="_blank" rel="noopener noreferrer">백준 알고리즘 분류 전체 보기 ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

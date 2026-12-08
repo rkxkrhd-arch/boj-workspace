@@ -1,0 +1,10 @@
+Problem Catalog Latin is a subset of Open Sans.
+https://github.com/google/fonts/tree/main/ofl/opensans
+See OpenSans-OFL.txt.
+
+Problem Catalog Korean is a subset of Noto Sans KR.
+https://github.com/google/fonts/tree/main/ofl/notosanskr
+See NotoSansKR-OFL.txt.
+
+The bundled WOFF2 files were renamed and subset to the characters
+used in the catalog. Both font files are covered by the SIL Open Font License.
