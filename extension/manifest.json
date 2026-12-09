@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "백준 풀이 작업대",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "백준에서 알고리즘별 문제를 찾고, Java·Python 코드를 브라우저에서 실행합니다.",
   "permissions": ["storage"],
   "sandbox": {"pages": ["browser-run/sandbox.html"]},

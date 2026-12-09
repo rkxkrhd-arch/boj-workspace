@@ -5,6 +5,10 @@
   const statement = document.querySelector("#problem-body");
   const title = document.querySelector("#problem_title");
   if (!id || !statement || !title || document.getElementById("bojws")) return;
+  const siteHeader = document.querySelector(".wrapper .header:has(.navbar), .header:has(.navbar)");
+  const headerPosition = document.createComment("백준 메뉴 위치");
+  const headerSlot = siteHeader?.getAttribute("slot");
+  siteHeader?.before(headerPosition);
 
   const languages = {
     python: {
@@ -31,16 +35,7 @@
   const shadow = host.attachShadow({mode: "closed"});
   shadow.adoptedStyleSheets = [BojStyles];
   shadow.innerHTML = `
-    <header class="bw-header">
-      <div class="bw-brand">
-        <span class="bw-mark" aria-hidden="true">›_</span>
-        <strong>백준 풀이 작업대</strong>
-        <span class="bw-problem-id"></span>
-      </div>
-      <div class="bw-header-actions">
-        <button class="bw-quiet" type="button" data-action="close">원래 화면</button>
-      </div>
-    </header>
+    <div class="bw-site-navigation"><slot name="site-navigation"></slot></div>
     <div class="bw-grid">
       <section class="bw-statement" aria-label="문제 지문">
         <div class="bw-problem-head">
@@ -88,6 +83,7 @@
     <footer class="bw-footer">
       <span class="bw-save-status" role="status">문제별로 자동 저장</span>
       <div class="bw-actions">
+        <button class="bw-quiet" type="button" data-action="close">원래 화면</button>
         <button class="bw-quiet" type="button" data-action="copy">코드 복사</button>
         <a class="bw-quiet bw-submit">제출 페이지</a>
         <button class="bw-primary" type="button" data-action="run" title="Ctrl+Enter">코드 실행 <kbd>Ctrl ↵</kbd></button>
@@ -105,7 +101,7 @@
         </div>
       </form>
     </dialog>`;
-  document.body.append(workspace);
+  (siteHeader?.closest(".wrapper") ?? document.body).append(workspace);
   const browserRunner = createBrowserRunner(shadow);
 
   const find = selector => shadow.querySelector(selector);
@@ -133,7 +129,6 @@
   let running = false;
 
   problemHeading.textContent = title.textContent.trim();
-  find(".bw-problem-id").textContent = `문제 ${id}`;
   submit.href = `/submit/${id}`;
   const limits = find(".bw-limits");
   const cells = document.querySelectorAll("#problem-info tbody tr:first-child td");
@@ -172,6 +167,11 @@
 
   workspace.addEventListener("close", () => {
     placeholder.after(statement);
+    if (siteHeader) {
+      if (headerSlot === null) siteHeader.removeAttribute("slot");
+      else siteHeader.setAttribute("slot", headerSlot);
+      headerPosition.after(siteHeader);
+    }
     openButton.focus({preventScroll: true});
   });
 
@@ -224,6 +224,10 @@
   function showWorkspace() {
     if (workspace.open) return;
     syncTheme();
+    if (siteHeader) {
+      siteHeader.slot = "site-navigation";
+      host.append(siteHeader);
+    }
     host.append(statement);
     workspace.showModal();
     problemHeading.focus({preventScroll: true});
