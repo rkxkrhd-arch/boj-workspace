@@ -13,7 +13,13 @@
   const languages = {
     python: {
       filename: "main.py",
-      starter: "a, b = map(int, input().split())\n"
+      starter: `def main():
+    a, b = map(int, input().split())
+
+
+if __name__ == "__main__":
+    main()
+`
     },
     java: {filename: "Main.java", starter: "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        \n    }\n}\n"}
   };
@@ -57,6 +63,7 @@
                 </select>
               </label>
               <button class="bw-quiet" type="button" data-action="starter" aria-haspopup="dialog">기본 코드 변경</button>
+              <button class="bw-quiet" type="button" data-action="reset" aria-haspopup="dialog">코드 초기화</button>
             </div>
           </div>
           <div class="bw-code"></div>
@@ -89,7 +96,7 @@
         <button class="bw-primary" type="button" data-action="run" title="Ctrl+Enter">코드 실행 <kbd>Ctrl ↵</kbd></button>
       </div>
     </footer>
-    <dialog class="bw-starter-dialog" aria-labelledby="bojws-starter-title">
+    <dialog class="bw-dialog bw-starter-dialog" aria-labelledby="bojws-starter-title">
       <form class="bw-starter-form">
         <h2 id="bojws-starter-title"></h2>
         <textarea aria-labelledby="bojws-starter-title" rows="9" spellcheck="false" autofocus></textarea>
@@ -98,6 +105,16 @@
         <div class="bw-actions">
           <button class="bw-quiet" type="button" data-action="cancel-starter">취소</button>
           <button class="bw-primary" type="submit">기본 코드 저장</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="bw-dialog bw-reset-dialog" aria-labelledby="bojws-reset-title" aria-describedby="bojws-reset-message">
+      <form method="dialog">
+        <h2 id="bojws-reset-title">코드 초기화</h2>
+        <p id="bojws-reset-message">현재 풀이의 코드를 이 언어의 기본 코드로 바꿀까요?</p>
+        <div class="bw-actions">
+          <button class="bw-quiet" type="submit" value="cancel" autofocus>취소</button>
+          <button class="bw-primary" type="submit" value="reset">초기화</button>
         </div>
       </form>
     </dialog>`;
@@ -113,6 +130,8 @@
   const runStatus = find(".bw-run-status");
   const saveStatus = find(".bw-save-status");
   const runButton = find('[data-action="run"]');
+  const resetButton = find('[data-action="reset"]');
+  const resetDialog = find(".bw-reset-dialog");
   const starterDialog = find(".bw-starter-dialog");
   const starterForm = find(".bw-starter-form");
   const starterInput = starterForm.querySelector("textarea");
@@ -273,6 +292,43 @@
     saveTimer = setTimeout(saveDrafts, 160);
   }
 
+  function updateSavedStarter(language, stored) {
+    const code = typeof stored === "string" ? stored : stored?.code;
+    const oldPythonDefault = language === "python" && stored === "a, b = map(int, input().split())\n";
+    if (typeof code === "string" && !oldPythonDefault) {
+      savedStarters.set(language, code);
+    } else {
+      savedStarters.delete(language);
+    }
+  }
+
+  function replaceCode(language, code) {
+    const editor = editors.get(language);
+    if (editor.state.doc.toString() !== code) {
+      editor.dispatch({
+        changes: {from: 0, to: editor.state.doc.length, insert: code},
+        userEvent: "input.replace"
+      });
+      if (!running) clearOutput();
+    }
+    editor.focus();
+  }
+
+  resetButton.addEventListener("click", () => {
+    if (currentCode() === starterFor(languageSelect.value)) {
+      saveStatus.textContent = "이미 기본 코드입니다";
+      return;
+    }
+    resetDialog.showModal();
+  });
+  resetDialog.querySelector("form").addEventListener("submit", event => {
+    if (event.submitter?.value !== "reset") return;
+    event.preventDefault();
+    const language = languageSelect.value;
+    resetDialog.close();
+    replaceCode(language, starterFor(language));
+  });
+
   find('[data-action="starter"]').addEventListener("click", () => {
     const language = languageSelect.value;
     starterInput.value = starterFor(language);
@@ -294,7 +350,7 @@
     starterSave.disabled = starterCancel.disabled = starterInput.disabled = starterApply.disabled = true;
     starterError.hidden = true;
     try {
-      await chrome.storage.local.set({[starterKey(language)]: code});
+      await chrome.storage.local.set({[starterKey(language)]: {code}});
     } catch {
       starterError.textContent = "기본 코드를 저장할 수 없습니다.";
       starterError.hidden = false;
@@ -305,22 +361,14 @@
     savedStarters.set(language, code);
     starterDialog.close();
     saveStatus.textContent = "기본 코드를 저장했습니다";
-    if (apply) {
-      const editor = editors.get(language);
-      if (editor.state.doc.toString() !== code) {
-        editor.dispatch({changes: {from: 0, to: editor.state.doc.length, insert: code}});
-      }
-      editor.focus();
-    }
+    if (apply) replaceCode(language, code);
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     for (const language of supportedLanguages) {
       const change = changes[starterKey(language)];
-      if (!change) continue;
-      if (typeof change.newValue === "string") savedStarters.set(language, change.newValue);
-      else savedStarters.delete(language);
+      if (change) updateSavedStarter(language, change.newValue);
     }
   });
 
@@ -329,8 +377,7 @@
     try {
       drafts = await chrome.storage.local.get([preference, ...supportedLanguages.map(draftKey), ...supportedLanguages.map(starterKey)]);
       for (const language of supportedLanguages) {
-        const saved = drafts[starterKey(language)];
-        if (typeof saved === "string") savedStarters.set(language, saved);
+        updateSavedStarter(language, drafts[starterKey(language)]);
       }
     } catch {
       saveStatus.textContent = "브라우저 저장소를 열 수 없습니다";
@@ -410,7 +457,7 @@
     const sample = samples.get(caseSelect.value);
     const language = languageSelect.value;
     running = true;
-    for (const control of [runButton, languageSelect, caseSelect, stdin]) control.disabled = true;
+    for (const control of [runButton, resetButton, languageSelect, caseSelect, stdin]) control.disabled = true;
     output.textContent = "";
     output.dataset.empty = "false";
     setRunStatus("실행 중…");
@@ -440,7 +487,7 @@
       setRunStatus("확장 프로그램을 다시 로드한 뒤 페이지를 새로고침해 주세요.", "error");
     } finally {
       running = false;
-      for (const control of [runButton, languageSelect, caseSelect, stdin]) control.disabled = false;
+      for (const control of [runButton, resetButton, languageSelect, caseSelect, stdin]) control.disabled = false;
     }
   }
 
