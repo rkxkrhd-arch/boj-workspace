@@ -9,23 +9,16 @@
   const languages = {
     python: {
       filename: "main.py",
-      starter: `import sys
-
-
-def main():
-    input = sys.stdin.readline
-    # 예: n = int(input()) 또는 a, b = map(int, input().split())
-    # 문제의 입력 형식에 맞춰 풀이를 작성하세요.
-
-
-if __name__ == "__main__":
-    main()
-`
+      starter: "a, b = map(int, input().split())\n"
     },
     java: {filename: "Main.java", starter: "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        \n    }\n}\n"}
   };
   const preference = `bojws:${id}:language`;
   const draftKey = language => `bojws:${id}:${language}`;
+  const starterKey = language => `bojws:starter:${language}`;
+  const supportedLanguages = Object.keys(languages);
+  const savedStarters = new Map();
+  const starterFor = language => savedStarters.get(language) ?? languages[language].starter;
   const placeholder = document.createComment("백준 문제 본문 위치");
   statement.before(placeholder);
 
@@ -61,12 +54,15 @@ if __name__ == "__main__":
         <div class="bw-editor">
           <div class="bw-toolbar">
             <span class="bw-file"></span>
-            <label class="bw-language">언어
-              <select aria-label="언어">
-                <option value="python">Python 3</option>
-                <option value="java">Java</option>
-              </select>
-            </label>
+            <div class="bw-editor-actions">
+              <label class="bw-language">언어
+                <select aria-label="언어">
+                  <option value="python">Python 3</option>
+                  <option value="java">Java</option>
+                </select>
+              </label>
+              <button class="bw-quiet" type="button" data-action="starter" aria-haspopup="dialog">기본 코드 변경</button>
+            </div>
           </div>
           <div class="bw-code"></div>
         </div>
@@ -96,7 +92,19 @@ if __name__ == "__main__":
         <a class="bw-quiet bw-submit">제출 페이지</a>
         <button class="bw-primary" type="button" data-action="run" title="Ctrl+Enter">코드 실행 <kbd>Ctrl ↵</kbd></button>
       </div>
-    </footer>`;
+    </footer>
+    <dialog class="bw-starter-dialog" aria-labelledby="bojws-starter-title">
+      <form class="bw-starter-form">
+        <h2 id="bojws-starter-title"></h2>
+        <textarea aria-labelledby="bojws-starter-title" rows="9" spellcheck="false" autofocus></textarea>
+        <label class="bw-starter-apply"><input type="checkbox"> 현재 풀이에도 적용</label>
+        <p class="bw-starter-error" role="status" hidden></p>
+        <div class="bw-actions">
+          <button class="bw-quiet" type="button" data-action="cancel-starter">취소</button>
+          <button class="bw-primary" type="submit">기본 코드 저장</button>
+        </div>
+      </form>
+    </dialog>`;
   document.body.append(workspace);
   const browserRunner = createBrowserRunner(shadow);
 
@@ -109,6 +117,13 @@ if __name__ == "__main__":
   const runStatus = find(".bw-run-status");
   const saveStatus = find(".bw-save-status");
   const runButton = find('[data-action="run"]');
+  const starterDialog = find(".bw-starter-dialog");
+  const starterForm = find(".bw-starter-form");
+  const starterInput = starterForm.querySelector("textarea");
+  const starterApply = starterForm.querySelector("input");
+  const starterSave = starterForm.querySelector('[type="submit"]');
+  const starterCancel = find('[data-action="cancel-starter"]');
+  const starterError = find(".bw-starter-error");
   const submit = find(".bw-submit");
   const samples = new Map();
   const editors = new Map();
@@ -254,10 +269,65 @@ if __name__ == "__main__":
     saveTimer = setTimeout(saveDrafts, 160);
   }
 
+  find('[data-action="starter"]').addEventListener("click", () => {
+    const language = languageSelect.value;
+    starterInput.value = starterFor(language);
+    starterApply.checked = false;
+    starterError.hidden = true;
+    find("#bojws-starter-title").textContent = `${languages[language].filename} 기본 코드`;
+    starterDialog.showModal();
+  });
+  starterCancel.addEventListener("click", () => starterDialog.close());
+  starterDialog.addEventListener("cancel", event => {
+    if (starterSave.disabled) event.preventDefault();
+  });
+  starterForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (starterSave.disabled) return;
+    const language = languageSelect.value;
+    const code = starterInput.value;
+    const apply = starterApply.checked;
+    starterSave.disabled = starterCancel.disabled = starterInput.disabled = starterApply.disabled = true;
+    starterError.hidden = true;
+    try {
+      await chrome.storage.local.set({[starterKey(language)]: code});
+    } catch {
+      starterError.textContent = "기본 코드를 저장할 수 없습니다.";
+      starterError.hidden = false;
+      return;
+    } finally {
+      starterSave.disabled = starterCancel.disabled = starterInput.disabled = starterApply.disabled = false;
+    }
+    savedStarters.set(language, code);
+    starterDialog.close();
+    saveStatus.textContent = "기본 코드를 저장했습니다";
+    if (apply) {
+      const editor = editors.get(language);
+      if (editor.state.doc.toString() !== code) {
+        editor.dispatch({changes: {from: 0, to: editor.state.doc.length, insert: code}});
+      }
+      editor.focus();
+    }
+  });
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    for (const language of supportedLanguages) {
+      const change = changes[starterKey(language)];
+      if (!change) continue;
+      if (typeof change.newValue === "string") savedStarters.set(language, change.newValue);
+      else savedStarters.delete(language);
+    }
+  });
+
   async function initialize() {
     let drafts = {};
     try {
-      drafts = await chrome.storage.local.get([preference, ...Object.keys(languages).map(draftKey)]);
+      drafts = await chrome.storage.local.get([preference, ...supportedLanguages.map(draftKey), ...supportedLanguages.map(starterKey)]);
+      for (const language of supportedLanguages) {
+        const saved = drafts[starterKey(language)];
+        if (typeof saved === "string") savedStarters.set(language, saved);
+      }
     } catch {
       saveStatus.textContent = "브라우저 저장소를 열 수 없습니다";
     }
@@ -268,7 +338,7 @@ if __name__ == "__main__":
       const language = languageSelect.value;
       let editor = editors.get(language);
       if (!editor) {
-        const text = drafts[draftKey(language)] ?? languages[language].starter;
+        const text = drafts[draftKey(language)] ?? starterFor(language);
         editor = BojEditor(parent, language, text, value => edit(language, value));
         editors.set(language, editor);
       }
